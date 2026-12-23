@@ -1,5 +1,5 @@
-@font-face{font-family:Kalem;src:url(yazi-1.woff2) format("woff2");font-display:block;unicode-range:U+0000-00FF,U+0131,U+2000-206F}
-@font-face{font-family:Kalem;src:url(yazi-2.woff2) format("woff2");font-display:block;unicode-range:U+0100-0130,U+0132-02BA}
+@font-face{font-family:Kalem;src:url(yazi-1.woff2?v=5) format("woff2");font-display:block;unicode-range:U+0000-00FF,U+0131,U+2000-206F}
+@font-face{font-family:Kalem;src:url(yazi-2.woff2?v=5) format("woff2");font-display:block;unicode-range:U+0100-0130,U+0132-02BA}
 :root{--bg:#1c2733;--card:#273543;--card2:#344555;--line:#41546657;--mut:#a9b8c6;--txt:#fff;
   --ok:#2f9e62;--bad:#e5484d;--gold:#f5c542;--m:#1f62d0;--e:#cf2f6b;--ml:#7db2ff;--el:#ff92bb;
   --tahta:#f6f7f7;--mur:#20252b;--sil:#7b858f}
@@ -34,18 +34,20 @@ input{font:inherit}
 .ust .ttl{text-align:center;font-weight:800;font-size:19px}
 .ic{width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:23px;border-radius:13px}
 .ic[aria-expanded="true"]{background:var(--card2)}
-.emo{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:9;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px;border-radius:16px;background:var(--card);box-shadow:0 10px 30px #0007}
+.emo{display:none;grid-column:1/-1;margin-top:6px;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px;border-radius:16px;background:var(--card)}
+/* emojiler yer açar: üstteki isimler ve tahta aşağı iner */
+#app.oyun:has(.emo.open) .tahta{flex-shrink:0;min-height:212px}
 .emo.open{display:grid}
 .emo button{height:46px;font-size:26px;border-radius:11px;background:var(--card2)}
 .emo button:active{transform:scale(.9)}
 
 /* beyaz tahta */
 .tahta{background:var(--tahta);color:var(--mur);border:7px solid #98a2ab;border-radius:13px;box-shadow:inset 0 0 0 1px #6f7982,0 8px 22px #0004;padding:12px 12px 14px}
-.yol,.hk,.sl,.iz{font-family:Kalem,"Marker Felt",cursive}
-.yol{text-align:center;font-size:25px;line-height:1.1;letter-spacing:2px;color:#4b555e;padding-bottom:8px;border-bottom:2px solid #dde1e4}
-.yol b{color:var(--mur);font-weight:400}
+.yol,.hk,.sl,.iz{font-family:Kalem,"Marker Felt",cursive;font-weight:600}
+.yol{text-align:center;font-size:22px;line-height:1.1;letter-spacing:2px;color:#4b555e;padding-bottom:8px;border-bottom:2px solid #dde1e4}
+.yol b{color:var(--mur);font-weight:600}
 .hk{display:flex;justify-content:center;gap:8px}
-.sl{position:relative;width:min(19vw,74px);height:min(22vw,86px);border-radius:12px;font-size:min(17vw,66px);line-height:1;display:flex;align-items:center;justify-content:center;color:var(--mur)}
+.sl{position:relative;width:min(19vw,74px);height:min(22vw,86px);border-radius:12px;font-size:min(15.5vw,60px);line-height:1;display:flex;align-items:center;justify-content:center;color:var(--mur)}
 .sl.tam::after{content:"";position:absolute;left:16%;right:16%;bottom:3px;height:4px;border:solid var(--ok);border-width:3px 0 3px;transform:rotate(-1.5deg)}
 .sl.sec{background:#fff3bf;box-shadow:inset 0 0 0 3px #e0a800}
 .sl.ipucu:not(.sec){background:#fff3bf;box-shadow:inset 0 0 0 3px #e0a800}
@@ -55,7 +57,7 @@ input{font:inherit}
 @keyframes yaz{from{transform:scale(1.35) rotate(-6deg);opacity:0}}
 .k-m{color:var(--m)!important}.k-e{color:var(--e)!important}
 .izler{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 9px;overflow-y:auto;min-height:0}
-.iz{font-size:25px;letter-spacing:1px;line-height:1.35;color:var(--mur)}
+.iz{font-size:22px;letter-spacing:1px;line-height:1.35;color:var(--mur)}
 .ok{color:#8d979f;font-size:16px}
 .shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
@@ -85,7 +87,7 @@ input{font:inherit}
 .kr button:active{background:#7e93a7}
 .kr .w{flex:1.7;font-size:15px}.kr .yazb{flex:2.1}.kr .yazb{background:var(--ok)}
 .kb.pasif{opacity:.35;pointer-events:none}
-@media (max-height:640px){.kr button{height:42px}.sl{height:62px;font-size:50px}.sira{min-height:38px;margin-bottom:4px}}
+@media (max-height:640px){.kr button{height:42px}.sl{height:62px;font-size:45px}.sira{min-height:38px;margin-bottom:4px}}
 
 /* kurulum */
 .kur{display:grid;gap:4px}
@@ -104,12 +106,12 @@ input{font:inherit}
 
 /* son turlar + sonuç */
 .ge{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid #ffffff1a;font-size:14px}
-.ge .iz{color:#fff;font-size:20px;white-space:nowrap}
+.ge .iz{color:#fff;font-size:18px;white-space:nowrap}
 .ge span:last-child{text-align:right;color:var(--mut)}
 .son{text-align:center;margin:2px 0 12px}
 .son h2{font-size:25px;margin-top:6px}
 .kisa{margin-top:10px}
-.kisa .iz{color:#fff;font-size:21px}
+.kisa .iz{color:#fff;font-size:18px}
 
 /* giriş + profil */
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:24px}

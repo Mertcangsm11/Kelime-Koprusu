@@ -199,6 +199,11 @@ function sonTurlar() {
   const l = Object.entries(S.gecmis).sort((x, y) => (x[0] < y[0] ? 1 : -1)).slice(0, 6); if (!l.length) return "";
   return `<div class="card"><h3>Son turlar</h3>${l.map(([, g]) => `<div class="ge"><span class="iz">${up(g.a)} ➜ ${up(g.b)}</span><span>${g.k === "tamam" ? `${g.n} adım` : "Yarım kaldı"}</span></div>`).join("")}</div>`;
 }
+const ETIKET = { geri: "↩︎ Geri al", bitir: "Turu bitir" };
+function eminIptal() {   // başka yere dokununca "Emin misin?" eski haline döner
+  const b = $(".alet .emin"); if (b) { b.classList.remove("emin"); b.textContent = ETIKET[S.emin]; }
+  S.emin = false;
+}
 function altYazi(o) {
   const ip = S.ip, y = kalanYol(o), n = hamleler(o).length, ben = banaMi(o);
   return ip ? `<b class="ipy">İpucu: ${ip.t === "k" ? up(ip.w) : `${ip.i + 1}. harfi değiştir`}</b>` : !y ? (n && yolBul(o.a, o.b) ? "Buradan hedefe yol yok, son kelimeyi geri alın" : "Bu ikisi arasında yol yok, bitiremeyebilirsiniz") : !ben ? `${n} adım atıldı` : S.sec < 0 ? "Değiştireceğin harfe dokun" : !S.harf ? "Şimdi yeni harfi seç" : `${up(yeniKelime(o))} için Yaz'a bas`;
@@ -215,8 +220,8 @@ function viewOyun() {
   return `${header()}<div class="sira">${o.tek ? `<span class="ikili">${IDS.map((id) => avHTML(id, 42)).join("")}</span>` : avHTML(sr, 42, ben ? "" : "pulse")}<div class="g">${ust}<small>${alt}</small></div></div>
   <div class="tahta"><div class="yol"><b>${up(o.a)}</b> ➜ <b>${up(o.b)}</b></div><div class="hk" id="hk">${sl}</div>${izler(o)}</div>
   <div class="alet"><div class="ipk"><button data-act="ipucu" aria-haspopup="true" ${ben && y ? "" : "disabled"}>💡 İpucu<small>basılı tut: seçenekler</small></button>
-  <div class="pop-i ${S.pop && ben && y ? "open" : ""}"><button data-act="ipsec" data-t="h">🔠 Harf ipucusu</button><button data-act="ipsec" data-t="k">ℹ️ Kelime ipucusu</button></div></div><button data-act="geri" ${geriAlinir(o) ? "" : "disabled"}>↩︎ Geri al</button>
-  <button data-act="bitir" class="${S.emin ? "emin" : ""}">${S.emin ? "Emin misin?" : "Turu bitir"}</button></div>
+  <div class="pop-i ${S.pop && ben && y ? "open" : ""}"><button data-act="ipsec" data-t="h">🔠 Harf ipucusu</button><button data-act="ipsec" data-t="k">ℹ️ Kelime ipucusu</button></div></div><button data-act="geri" class="${S.emin === "geri" ? "emin" : ""}" ${geriAlinir(o) ? "" : "disabled"}>${S.emin === "geri" ? "Emin misin?" : ETIKET.geri}</button>
+  <button data-act="bitir" class="${S.emin === "bitir" ? "emin" : ""}">${S.emin === "bitir" ? "Emin misin?" : ETIKET.bitir}</button></div>
   ${klavye("Yaz", !ben, S.sec >= 0 && S.harf)}`;
 }
 function viewSonuc() {
@@ -419,8 +424,8 @@ document.addEventListener("click", async (ev) => {
   if (basildi) { basildi = false; return; }                   // basılı tutup bırakmak dokunma sayılmaz
   if (S.pop) { popAc(false); if (act !== "ipsec") return; }    // dışarı dokununca yalnızca kapanır
   if (S.tray && act !== "tray" && act !== "react") { S.tray = false; $(".emo")?.classList.remove("open"); }
+  if (S.emin && act !== S.emin) eminIptal();
   if (!b || b.tagName === "FORM") return;
-  if (S.emin && act !== "bitir") S.emin = false;
   const o = S.oyun, f = b.dataset.f;
   switch (act) {
     case "pick": S.me = b.dataset.id; store.setItem(ME_KEY, S.me); S.draft = null; render(true); break;
@@ -442,10 +447,12 @@ document.addEventListener("click", async (ev) => {
     case "ipsec": await ipucu(b.dataset.t); break;
     case "geri": {
       const n = hamleler(o).length; if (!geriAlinir(o)) break;
+      if (S.emin !== "geri") { S.emin = "geri"; render(); break; }
+      S.emin = false;
       await dene(() => db.tx("kopru/oyun", (c) => { if (c === null) return null; if (c.id !== o.id || c.son || hamleler(c).length !== n) return undefined; c.h = hamleler(c).slice(0, -1); delete c.ip; return c; })); break;
     }
     case "bitir":
-      if (!S.emin) { S.emin = true; render(); break; }
+      if (S.emin !== "bitir") { S.emin = "bitir"; render(); break; }
       S.emin = false;
       await dene(() => db.tx("kopru/oyun", (c) => { if (c === null) return null; if (c.id !== o.id || c.son) return undefined; c.son = { k: "bitti", by: c.tek ? sirada(c) : S.me }; return c; })); break;
     case "yenitur": b.disabled = true; await yeniTur(); render(); break;
