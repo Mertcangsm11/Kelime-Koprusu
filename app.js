@@ -196,8 +196,8 @@ function kurSorun(k) {
   return k.a === k.b ? "İki kelime aynı olamaz" : "";
 }
 function sonTurlar() {
-  const l = Object.entries(S.gecmis).sort((x, y) => (x[0] < y[0] ? 1 : -1)).slice(0, 6); if (!l.length) return "";
-  return `<div class="card"><h3>Son turlar</h3>${l.map(([, g]) => `<div class="ge"><span class="iz">${up(g.a)} ➜ ${up(g.b)}</span><span>${g.k === "tamam" ? `${g.n} adım` : "Yarım kaldı"}</span></div>`).join("")}</div>`;
+  const l = Object.entries(S.gecmis).filter(([, g]) => !g.sil).sort((x, y) => (x[0] < y[0] ? 1 : -1)).slice(0, 6); if (!l.length) return "";
+  return `<div class="card"><h3>Son turlar</h3>${l.map(([id, g]) => `<div class="kay"><button class="sil" data-act="tursil" data-id="${id}" aria-label="${up(g.a)} ${up(g.b)} turunu sil">Sil</button><div class="ge"><span class="iz">${up(g.a)} ➜ ${up(g.b)}</span><span>${g.k === "tamam" ? `${g.n} adım` : "Yarım kaldı"}</span></div></div>`).join("")}</div>`;
 }
 const ETIKET = { geri: "↩︎ Geri al", bitir: "Turu bitir" };
 function eminIptal() {   // başka yere dokununca "Emin misin?" eski haline döner
@@ -412,6 +412,41 @@ document.addEventListener("keydown", (ev) => {
   else if (ev.key === "Backspace") press("back");
   else if (ev.key.length === 1) press(ev.key.toLocaleLowerCase("tr"));
 });
+// Son turlar: satırı sola kaydırınca sağdan "Sil" çıkar
+const SIL_W = 84;
+let kay = null, acikKay = null;
+function kaydir(el, x, anim) {
+  const g = $(".ge", el); g.style.transition = anim ? "transform .22s ease-out" : "none"; g.style.transform = x ? `translateX(${x}px)` : "";
+  if (x) el.classList.add("ac"); else setTimeout(() => { if (!g.style.transform) el.classList.remove("ac"); }, 230);
+}
+document.addEventListener("pointerdown", (ev) => {
+  const el = ev.target.closest(".kay");
+  if (acikKay && acikKay !== el) { kaydir(acikKay, 0, true); acikKay = null; }
+  kay = el && ev.target.closest(".ge") ? { el, id: ev.pointerId, x: ev.clientX, y: ev.clientY, bas: acikKay === el ? -SIL_W : 0, yon: 0, son: 0 } : null;
+});
+document.addEventListener("pointermove", (ev) => {
+  if (!kay || ev.pointerId !== kay.id) return;
+  const dx = ev.clientX - kay.x, dy = ev.clientY - kay.y;
+  if (!kay.yon) { if (Math.hypot(dx, dy) < 8) return; if (Math.abs(dy) > Math.abs(dx)) { kay = null; return; } kay.yon = 1; }
+  const x = kay.bas + dx; kay.son = x > 0 ? 0 : x < -SIL_W ? -SIL_W + (x + SIL_W) * 0.25 : x;   // sınırı geçince ağırlaşır
+  kaydir(kay.el, kay.son, false);
+});
+for (const t of ["pointerup", "pointercancel"]) document.addEventListener(t, (ev) => {
+  if (!kay || ev.pointerId !== kay.id) return;
+  const { el, bas, yon, son } = kay; kay = null;
+  const ac = yon ? son < (bas ? -SIL_W * 0.7 : -SIL_W * 0.4) : false;   // açık satıra dokunmak kapatır
+  if (yon || bas) kaydir(el, ac ? -SIL_W : 0, true);
+  acikKay = ac ? el : null;
+});
+async function turSil(id, el) {
+  acikKay = null;
+  el.style.height = el.offsetHeight + "px"; void el.offsetHeight; el.classList.add("gidiyor"); el.style.height = "0";
+  await new Promise((r) => setTimeout(r, 220));
+  // Ekrandaki turu tamamen silersek telefonlar yeniden kaydeder; onu "silindi" diye işaretle.
+  await dene(() => (S.oyun?.id === id ? db.set(`kopru/gecmis/${id}`, { sil: true }) : db.remove(`kopru/gecmis/${id}`)));
+  render();
+}
+
 // İpucu düğmesi: dokunmak harf ipucusunu gösterir, basılı tutmak seçenekleri açar
 let basT = null, basildi = false;
 const ipBtn = (ev) => ev.target.closest?.('[data-act="ipucu"]:not([disabled])');
@@ -455,6 +490,7 @@ document.addEventListener("click", async (ev) => {
       if (S.emin !== "bitir") { S.emin = "bitir"; render(); break; }
       S.emin = false;
       await dene(() => db.tx("kopru/oyun", (c) => { if (c === null) return null; if (c.id !== o.id || c.son) return undefined; c.son = { k: "bitti", by: c.tek ? sirada(c) : S.me }; return c; })); break;
+    case "tursil": await turSil(b.dataset.id, b.closest(".kay")); break;
     case "yenitur": b.disabled = true; await yeniTur(); render(); break;
     // profil
     case "editnames": S.editNames = true; render(true); break;
@@ -509,6 +545,7 @@ async function init() {
   db.on("kopru/oyun", onOyun);
   db.on("kopru/tepki", onReact);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+  try { const o = await db.get("kopru/oyun"), g = await db.get("kopru/gecmis"); for (const [k, v] of Object.entries(g || {})) if (v.sil && k !== o?.id) db.remove(`kopru/gecmis/${k}`); } catch {}
   try { const t = await db.get("kopru/tepki"); for (const [k, v] of Object.entries(t || {})) if (now() - v.ts > 864e5) db.remove(`kopru/tepki/${k}`); } catch {}
 }
 init();

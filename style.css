@@ -105,7 +105,13 @@ input{font:inherit}
 .ara{margin-top:10px}
 
 /* son turlar + sonuç */
-.ge{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid #ffffff1a;font-size:14px}
+.kay{position:relative;overflow:hidden;margin:0 -16px}
+.kay.gidiyor{transition:height .2s ease-in,opacity .2s;opacity:0}
+.sil{position:absolute;right:0;top:0;bottom:0;width:120px;padding-left:36px;background:var(--bad);color:#fff;font-weight:700;font-size:16px;visibility:hidden}
+.kay.ac .sil{visibility:visible}
+.sil:active{background:#c93a3e}
+.ge{position:relative;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:46px;padding:4px 16px;background:var(--card);font-size:14px;touch-action:pan-y}
+.ge::before{content:"";position:absolute;left:16px;right:16px;top:0;height:1px;background:#ffffff1a}
 .ge .iz{color:#fff;font-size:18px;white-space:nowrap}
 .ge span:last-child{text-align:right;color:var(--mut)}
 .son{text-align:center;margin:2px 0 12px}
