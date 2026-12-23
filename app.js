@@ -180,11 +180,12 @@ function viewKurulum() {
   const sorun = kurSorun(k);
   const y = sorun ? null : yolBul(k.a, k.b);
   const yok = [k.a, k.b].filter((w) => w && !LISTE.has(w));
-  const bilgi = sorun || (y ? `En kısa yol ${y.length - 1} adım` : "⚠️ Bu ikisi arasında yol yok, bitiremeyebilirsiniz.") + (yok.length ? ` · ${yok.map(up).join(" ve ")} sözlükte yok` : "");
+  const uyari = [yok.length && `⚠️ ${yok.map(up).join(" ve ")} sözlükte yok.`, !sorun && !y && `${yok.length ? "" : "⚠️ "}Bu ikisi arasında yol yok, bitiremeyebilirsiniz.`].filter(Boolean).join("<br>");
+  const bilgi = [uyari && `<p class="bilgi uyari">${uyari}</p>`, (sorun || y) && `<p class="bilgi">${sorun || `En kısa yol ${y.length - 1} adım`}</p>`].filter(Boolean).join("");
   const seg = (f, l) => `<div class="seg">${l.map(([v, t]) => `<button class="${k[f] === v ? "on" : ""}" aria-pressed="${k[f] === v}" data-act="ayar" data-f="${f}" data-v="${v}">${t}</button>`).join("")}</div>`;
   const tahta = `<div class="tahta kur">${satir("a", "İlk kelime")}<div class="as">↓</div>${satir("b", "Gidilecek kelime")}</div>`;
   if (S.ed) return `${header()}${tahta}<p class="bilgi">4 harfli kelimeyi yaz</p>${klavye("Tamam", false, S.ed.t.length === 4)}`;
-  return `${header()}${tahta}<p class="bilgi ${!sorun && !y ? "uyari" : ""}">${bilgi}</p>
+  return `${header()}${tahta}${bilgi}
   <button class="btn ghost ara" data-act="rastgele">🎲 Rastgele kelimeler</button>
   <div class="card ayar">${k.tek ? "" : `<span>İlk yazan</span>${seg("ilk", IDS.map((id) => [id, esc(name(id))]))}`}
   <span>Telefon</span>${seg("tek", [[false, "Ayrı ayrı"], [true, "Tek telefon"]])}</div>
@@ -266,10 +267,10 @@ function toast(t, ms = 2200) {
   const d = document.createElement("div"); d.className = "toast"; d.setAttribute("role", "status"); d.textContent = t; d.style.animationDuration = ms + "ms";
   fx.appendChild(d); setTimeout(() => d.remove(), ms);
 }
-function olmaz(msg) {   // videodaki gibi: ekran kırmızı yanar, kelime yazılmaz
+function olmaz(msg, h = $("#hk")) {   // videodaki gibi: ekran kırmızı yanar, kelime sallanır
   toast(msg);
   const d = document.createElement("div"); d.className = "kirmizi"; $("#fx").appendChild(d); setTimeout(() => d.remove(), 650);
-  const h = $("#hk"); if (h) { h.classList.remove("shake"); void h.offsetWidth; h.classList.add("shake"); }
+  if (h) { h.classList.remove("shake"); void h.offsetWidth; h.classList.add("shake"); }
 }
 let connEl = null;
 function setConn(ok) {
@@ -298,6 +299,7 @@ function press(k) {
 async function edBitir() {
   const { f, t } = S.ed; S.ed = null;
   S.kur = { ...S.kur, [f]: t }; render();
+  if (!LISTE.has(t)) olmaz(`${up(t)} sözlükte yok`, $(`.hk[data-f="${f}"]`));   // uyarır ama engellemez: kelime seçimi serbest
   await dene(() => db.set(`kopru/kurulum/${f}`, t));
 }
 async function dene(fn) { try { return await fn(); } catch { toast("Kaydedilemedi, tekrar dene", 3000); } }
