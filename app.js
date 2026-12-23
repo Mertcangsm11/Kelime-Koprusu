@@ -178,10 +178,10 @@ function viewKurulum() {
     <button class="hk" data-act="duzenle" data-f="${f}" aria-label="${ad}: ${up(w) || "boş"}. Değiştirmek için dokun">${[0, 1, 2, 3].map((i) => `<span class="sl ${w[i] ? "" : "bos"} ${ed && i === w.length ? "imlec" : ""}">${up(w[i] || "")}</span>`).join("")}</button>`;
   };
   const sorun = kurSorun(k);
-  const y = sorun ? null : yolBul(k.a, k.b);
-  const yok = [k.a, k.b].filter((w) => w && !LISTE.has(w));
-  const uyari = [yok.length && `⚠️ ${yok.map(up).join(" ve ")} sözlükte yok.`, !sorun && !y && `${yok.length ? "" : "⚠️ "}Bu ikisi arasında yol yok, bitiremeyebilirsiniz.`].filter(Boolean).join("<br>");
-  const bilgi = [uyari && `<p class="bilgi uyari">${uyari}</p>`, (sorun || y) && `<p class="bilgi">${sorun || `En kısa yol ${y.length - 1} adım`}</p>`].filter(Boolean).join("");
+  const yok = sozlukteYok(k), y = sorun || yok.length ? null : yolBul(k.a, k.b);
+  const bilgi = yok.length ? `<p class="bilgi uyari">⚠️ ${yok.map(up).join(" ve ")} sözlükte yok.</p>`
+    : sorun ? `<p class="bilgi">${sorun}</p>`
+    : y ? `<p class="bilgi">En kısa yol ${y.length - 1} adım</p>` : `<p class="bilgi uyari">⚠️ Bu ikisi arasında yol yok, bitiremeyebilirsiniz.</p>`;
   const seg = (f, l) => `<div class="seg">${l.map(([v, t]) => `<button class="${k[f] === v ? "on" : ""}" aria-pressed="${k[f] === v}" data-act="ayar" data-f="${f}" data-v="${v}">${t}</button>`).join("")}</div>`;
   const tahta = `<div class="tahta kur">${satir("a", "İlk kelime")}<div class="as">↓</div>${satir("b", "Gidilecek kelime")}</div>`;
   if (S.ed) return `${header()}${tahta}<p class="bilgi">4 harfli kelimeyi yaz</p>${klavye("Tamam", false, S.ed.t.length === 4)}`;
@@ -190,8 +190,9 @@ function viewKurulum() {
   <div class="card ayar">${k.tek ? "" : `<span>İlk yazan</span>${seg("ilk", IDS.map((id) => [id, esc(name(id))]))}`}
   <span>Telefon</span>${seg("tek", [[false, "Ayrı ayrı"], [true, "Tek telefon"]])}</div>
   <p class="bilgi">Sırayla birer harf değiştirip hedefe birlikte ulaşın.</p>
-  <button class="btn ara" data-act="baslat" ${sorun ? "disabled" : ""}>Başlat</button>${sonTurlar()}`;
+  <button class="btn ara" data-act="baslat" ${sorun || yok.length ? "disabled" : ""}>Başlat</button>${sonTurlar()}`;
 }
+const sozlukteYok = (k) => [...new Set([k.a, k.b])].filter((w) => w && !LISTE.has(w));   // varsa oyun başlatılamaz
 function kurSorun(k) {
   if (!k.a || !k.b) return "İki kelimeyi de seç";
   return k.a === k.b ? "İki kelime aynı olamaz" : "";
@@ -299,7 +300,7 @@ function press(k) {
 async function edBitir() {
   const { f, t } = S.ed; S.ed = null;
   S.kur = { ...S.kur, [f]: t }; render();
-  if (!LISTE.has(t)) olmaz(`${up(t)} sözlükte yok`, $(`.hk[data-f="${f}"]`));   // uyarır ama engellemez: kelime seçimi serbest
+  if (!LISTE.has(t)) olmaz(`${up(t)} sözlükte yok`, $(`.hk[data-f="${f}"]`));
   await dene(() => db.set(`kopru/kurulum/${f}`, t));
 }
 async function dene(fn) { try { return await fn(); } catch { toast("Kaydedilemedi, tekrar dene", 3000); } }
@@ -365,7 +366,7 @@ function onKur(v) {
   render();
 }
 async function baslat() {
-  const k = S.kur; if (kurSorun(k)) return;
+  const k = S.kur; if (kurSorun(k) || sozlukteYok(k).length) return;
   const o = { id: Math.round(now()).toString(36), a: k.a, b: k.b, ilk: k.ilk, tek: !!k.tek };
   await dene(() => db.tx("kopru/oyun", (c) => (c ? undefined : o)));
 }
