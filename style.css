@@ -62,7 +62,8 @@ input{font:inherit}
 
 /* oyun */
 .sira{flex:none;display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:8px;font-weight:700;font-size:17px}
-.sira .g{flex:1;min-width:0}
+.ikili{display:flex;flex:none}.ikili .av+.av{margin-left:-10px;box-shadow:0 0 0 3px var(--bg)}
+.sira .g{overflow-wrap:anywhere;line-height:1.25;flex:1;min-width:0}
 .sira small{display:block;font-weight:500;font-size:13px;color:var(--mut)}
 #app.oyun .tahta{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
 #app.oyun .yol,#app.oyun .hk{flex:none}

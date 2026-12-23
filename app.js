@@ -111,9 +111,9 @@ function rastgeleCift() { for (;;) { const a = rast(HAVUZ), b = uygunEs(a); if (
 
 /* ===== Durum =====
    kopru/kurulum : { a, b, ilk: "m"|"e", tek, son }   — ikisi de canlı görür ve değiştirir
-   kopru/oyun    : { id, a, b, ilk, tek, h: [{ w, by, i }], ip: { t: "h"|"k", i, w }, son: { k: "tamam"|"bitti", by } }
+   kopru/oyun    : { id, a, b, ilk, tek, h: [{ w, by, i }], ip: { t: "h"|"k", i, w, ts }, son: { k: "tamam"|"bitti", by } }
    kopru/gecmis  : { [oyun id]: { a, b, n, k } }   — yalnızca son turlar listesi için */
-const S = { me: null, users: {}, usersLoaded: false, kur: null, oyun: null, gecmis: {}, yuk: {}, page: "oyun", ed: null, sec: -1, harf: "", emin: false, yeni: "", tray: false, pop: false, seenReact: null, draft: null, avTab: "yuz", editNames: false, bot: false, botT: null, mesgul: false, kutlanan: null };
+const S = { me: null, users: {}, usersLoaded: false, kur: null, oyun: null, gecmis: {}, yuk: {}, page: "oyun", ed: null, sec: -1, harf: "", emin: false, yeni: "", tray: false, pop: false, ip: null, ipT: null, seenReact: null, draft: null, avTab: "yuz", editNames: false, bot: false, botT: null, mesgul: false, kutlanan: null };
 const name = (id) => S.users?.[id]?.name || DEFAULT_NAMES[id];
 const avOf = (id) => normalizeAv(S.users?.[id]?.av, DEFAULT_AV[id]);
 const avHTML = (id, size, cls = "") => `<span class="av ${cls}">${avatarSVG(avOf(id), size)}</span>`;
@@ -186,7 +186,7 @@ function viewKurulum() {
   if (S.ed) return `${header()}${tahta}<p class="bilgi">4 harfli kelimeyi yaz</p>${klavye("Tamam", false, S.ed.t.length === 4)}`;
   return `${header()}${tahta}<p class="bilgi ${!sorun && !y ? "uyari" : ""}">${bilgi}</p>
   <button class="btn ghost ara" data-act="rastgele">🎲 Rastgele kelimeler</button>
-  <div class="card ayar"><span>İlk yazan</span>${seg("ilk", IDS.map((id) => [id, esc(name(id))]))}
+  <div class="card ayar">${k.tek ? "" : `<span>İlk yazan</span>${seg("ilk", IDS.map((id) => [id, esc(name(id))]))}`}
   <span>Telefon</span>${seg("tek", [[false, "Ayrı ayrı"], [true, "Tek telefon"]])}</div>
   <p class="bilgi">Sırayla birer harf değiştirip hedefe birlikte ulaşın.</p>
   <button class="btn ara" data-act="baslat" ${sorun ? "disabled" : ""}>Başlat</button>${sonTurlar()}`;
@@ -199,16 +199,20 @@ function sonTurlar() {
   const l = Object.entries(S.gecmis).sort((x, y) => (x[0] < y[0] ? 1 : -1)).slice(0, 6); if (!l.length) return "";
   return `<div class="card"><h3>Son turlar</h3>${l.map(([, g]) => `<div class="ge"><span class="iz">${up(g.a)} ➜ ${up(g.b)}</span><span>${g.k === "tamam" ? `${g.n} adım` : "Yarım kaldı"}</span></div>`).join("")}</div>`;
 }
+function altYazi(o) {
+  const ip = S.ip, y = kalanYol(o), n = hamleler(o).length, ben = banaMi(o);
+  return ip ? `<b class="ipy">İpucu: ${ip.t === "k" ? up(ip.w) : `${ip.i + 1}. harfi değiştir`}</b>` : !y ? (n && yolBul(o.a, o.b) ? "Buradan hedefe yol yok, son kelimeyi geri alın" : "Bu ikisi arasında yol yok, bitiremeyebilirsiniz") : !ben ? `${n} adım atıldı` : S.sec < 0 ? "Değiştireceğin harfe dokun" : !S.harf ? "Şimdi yeni harfi seç" : `${up(yeniKelime(o))} için Yaz'a bas`;
+}
 function viewOyun() {
-  const o = S.oyun, w = suan(o), sr = sirada(o), ben = banaMi(o), y = kalanYol(o), n = hamleler(o).length, ip = o.ip;
-  const alt = ip ? `<b class="ipy">İpucu: ${ip.t === "k" ? up(ip.w) : `${ip.i + 1}. harfi değiştir`}</b>` : !y ? (n && yolBul(o.a, o.b) ? "Buradan hedefe yol yok, son kelimeyi geri alın" : "Bu ikisi arasında yol yok, bitiremeyebilirsiniz") : !ben ? `${n} adım atıldı` : S.sec < 0 ? "Değiştireceğin harfe dokun" : !S.harf ? "Şimdi yeni harfi seç" : `${up(yeniKelime(o))} için Yaz'a bas`;
-  const ust = ben ? (o.tek ? `Sıra: ${esc(name(sr))}` : "Sıra sende") : `${esc(name(sr))} düşünüyor<span class="dots"></span>`;
+  const o = S.oyun, w = suan(o), sr = sirada(o), ben = banaMi(o), y = kalanYol(o), n = hamleler(o).length, ip = S.ip;
+  const alt = altYazi(o);
+  const ust = o.tek ? IDS.map((id) => esc(name(id))).join(" ❤️ ") : ben ? "Sıra sende" : `${esc(name(sr))} düşünüyor<span class="dots"></span>`;
   const sl = [0, 1, 2, 3].map((i) => {
     const s = S.sec === i, c = s && S.harf ? S.harf : w[i];
     return `<button class="sl ${s ? "sec" : ""} ${c === o.b[i] ? "tam" : ""} ${ip?.i === i ? "ipucu" : ""} ${S.yeni === o.id + n && hamleler(o).at(-1)?.i === i ? "yaz" : ""} ${s && S.harf ? "k-" + sr : ""}" data-act="sec" data-i="${i}" aria-label="${i + 1}. harf ${up(c)}" ${ben ? "" : "disabled"}>${up(c)}</button>`;
   }).join("");
   S.yeni = "";
-  return `${header()}<div class="sira">${avHTML(sr, 42, ben ? "" : "pulse")}<div class="g">${ust}<small>${alt}</small></div></div>
+  return `${header()}<div class="sira">${o.tek ? `<span class="ikili">${IDS.map((id) => avHTML(id, 42)).join("")}</span>` : avHTML(sr, 42, ben ? "" : "pulse")}<div class="g">${ust}<small>${alt}</small></div></div>
   <div class="tahta"><div class="yol"><b>${up(o.a)}</b> ➜ <b>${up(o.b)}</b></div><div class="hk" id="hk">${sl}</div>${izler(o)}</div>
   <div class="alet"><div class="ipk"><button data-act="ipucu" aria-haspopup="true" ${ben && y ? "" : "disabled"}>💡 İpucu<small>basılı tut: seçenekler</small></button>
   <div class="pop-i ${S.pop && ben && y ? "open" : ""}"><button data-act="ipsec" data-t="h">🔠 Harf ipucusu</button><button data-act="ipsec" data-t="k">ℹ️ Kelime ipucusu</button></div></div><button data-act="geri" ${geriAlinir(o) ? "" : "disabled"}>↩︎ Geri al</button>
@@ -269,7 +273,7 @@ function setConn(ok) {
 }
 
 /* ===== Oyun ===== */
-const temizle = () => { S.sec = -1; S.harf = ""; S.emin = false; S.pop = false; };
+const temizle = () => { S.sec = -1; S.harf = ""; S.emin = false; S.pop = false; S.ip = null; clearTimeout(S.ipT); };
 const yeniKelime = (o) => { const w = suan(o); return w.slice(0, S.sec) + S.harf + w.slice(S.sec + 1); };
 function press(k) {
   if (!S.me || S.page !== "oyun" || S.editNames) return;
@@ -322,6 +326,7 @@ function onOyun(v) {
   const ayni = e && v && e.id === v.id, n = hamleler(v).length;
   if (!ayni || n !== hamleler(e).length || v.son) temizle();
   if (v) S.ed = null;
+  if (ayni && !v.son && v.ip && v.ip.ts !== e.ip?.ts) ipucuGoster(v.ip);
   if (ayni && n > hamleler(e).length) S.yeni = v.id + n;
   if (v?.son) {
     if (S.yuk.gecmis && !S.gecmis[v.id]) kaydet(v);   // iki telefon da aynı anahtara yazar, tur bir kez görünür
@@ -330,12 +335,19 @@ function onOyun(v) {
   render(); runBot();
 }
 function kaydet(o) { dene(() => db.set(`kopru/gecmis/${o.id}`, { a: o.a, b: o.b, n: hamleler(o).length, k: o.son.k })); }
-// İpucu oyuna yazılır: ikiniz de görürsünüz, yeni kelime yazılana ya da geri alınana kadar kalır.
+// İpucu oyuna yazılır, iki telefonda da 2 saniye görünür; her dokunuşta yeniden çıkar.
+const IPUCU_MS = 2000;
+function ipucuGoster(ip) {
+  S.ip = ip; clearTimeout(S.ipT);
+  S.ipT = setTimeout(() => {      // ekranı baştan çizmeden sil: o sırada basılan düğme kaybolmasın
+    S.ip = null; const el = $(".sira small"); if (!el || !S.oyun || S.oyun.son) return;
+    el.innerHTML = altYazi(S.oyun); $(".sl.ipucu")?.classList.remove("ipucu");
+  }, IPUCU_MS);
+}
 async function ipucu(t) {
   const o = S.oyun; if (!o || o.son || !banaMi(o)) return;
-  if (o.ip && (!t || o.ip.t === t)) return;          // tekrar dokunmak ipucunu değiştirmez
   const y = ipucuYolu(o), e = suan(o), n = hamleler(o).length; if (!y) return;
-  const ip = { t: t || "h", i: [0, 1, 2, 3].find((i) => y[1][i] !== e[i]) }; if (t === "k") ip.w = y[1];
+  const ip = { t: t || "h", i: [0, 1, 2, 3].find((i) => y[1][i] !== e[i]), ts: now() }; if (t === "k") ip.w = y[1];
   await dene(() => db.tx("kopru/oyun", (c) => { if (c === null) return null; if (c.id !== o.id || c.son || hamleler(c).length !== n) return undefined; c.ip = ip; return c; }));
 }
 const popAc = (a) => { S.pop = a; $(".pop-i")?.classList.toggle("open", a); };
